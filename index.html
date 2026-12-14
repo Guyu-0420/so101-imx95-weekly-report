@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>阶段一周报 · SO-ARM101 原理梳理</title>
+  <style>
+:root{
+  --ink:#162e36;
+  --accent:#08695f;
+  --accent-soft:#dfebe5;
+  --line:#d6dfda;
+  --muted:#526766;
+  --paper:#fbfbf7;
+  --code-bg:#e8efec;
+  --code-ink:#0f3d38;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.8 "Source Sans 3","Microsoft YaHei UI",system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:4px}
+a:hover{text-decoration:underline}
+a[target="_blank"]::after{content:"\202F↗";font-size:.78em;opacity:.7;display:inline-block;text-decoration:none}
+:focus-visible{outline:3px solid #b76522;outline-offset:3px}
+
+code{
+  font-family:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  font-size:.86em;
+  background:var(--code-bg);
+  color:var(--code-ink);
+  padding:1px 5px;
+  border-radius:4px;
+  word-break:break-word;
+}
+mark.hl{background:#fce694;color:var(--ink);padding:0 2px;border-radius:3px}
+
+.shell{
+  max-width:1360px;
+  margin:auto;
+  display:grid;
+  grid-template-columns:255px minmax(0,1fr);
+  gap:clamp(26px,5vw,78px);
+  padding:0 clamp(16px,4vw,60px);
+}
+
+aside{
+  align-self:start;
+  position:sticky;
+  top:0;
+  max-height:100vh;
+  overflow:auto;
+  padding:32px 22px 32px 0;
+  border-right:1px solid var(--line);
+}
+aside>a{font-size:.92rem}
+aside h1{font-size:1.55rem;line-height:1.4;margin:24px 0 14px;letter-spacing:-.04em}
+aside label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:5px}
+
+.search-wrap{position:relative}
+input#q{
+  display:block;
+  width:100%;
+  background:#fff;
+  border:1px solid #a8b9b2;
+  border-radius:6px;
+  padding:.58rem 2rem .58rem .65rem;
+  color:var(--ink);
+  font:inherit;
+  font-size:.89rem;
+}
+input#q:focus{border-color:var(--accent)}
+.search-clear{
+  position:absolute;
+  right:6px;
+  top:50%;
+  transform:translateY(-50%);
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  font-size:1rem;
+  line-height:1;
+  padding:4px 6px;
+  border-radius:4px;
+}
+.search-clear:hover{background:var(--accent-soft);color:var(--ink)}
+
+#count{display:block;margin-top:7px;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.search-hint{display:block;margin-top:2px;font-size:.73rem;color:var(--muted);opacity:.85}
+
+aside nav{display:grid;margin-top:16px;gap:4px}
+aside nav a{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px 10px;
+  color:var(--ink);
+  text-decoration:none;
+  border-radius:5px;
+  transition:background .15s,color .15s;
+}
+aside nav a:hover,aside nav a[aria-current]{background:var(--accent-soft);color:#07574f;font-weight:600}
+aside nav a.nav-nxp{border:1px solid #b5d3c7;background:#f0f7f4}
+aside nav a.nav-nxp:hover,aside nav a.nav-nxp[aria-current]{background:#d4eae0;border-color:var(--accent)}
+aside nav a.nav-report{border:1px solid #dcc9a3;background:#fbf6ea}
+aside nav a.nav-report:hover,aside nav a.nav-report[aria-current]{background:#f3e6c8;border-color:#a67c2e;color:#5c4211}
+aside nav small{color:var(--muted);font-variant-numeric:tabular-nums}
+
+main{min-width:0;padding:32px 0 64px}
+main section{margin-bottom:50px}
+
+.section-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:18px 0 20px;
+  border-bottom:2px solid var(--ink);
+}
+.section-head h2{
+  border-bottom:0;
+  padding:0;
+}
+h2{
+  font-size:clamp(1.85rem,3.7vw,3rem);
+  line-height:1.2;
+  letter-spacing:-.035em;
+  margin:0;
+  padding:18px 0 22px;
+  border-bottom:2px solid var(--ink);
+}
+
+.toggle-chapter-btn{
+  border:1px solid #b8c8c2;
+  background:#fff;
+  color:var(--accent);
+  font:inherit;
+  font-size:.82rem;
+  font-weight:600;
+  padding:5px 11px;
+  border-radius:6px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s,border-color .15s;
+}
+.toggle-chapter-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
+
+article{padding:26px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;scroll-margin-top:20px}
+article:target h3{color:var(--accent)}
+h3{margin:0;font-size:clamp(1.22rem,2.3vw,1.65rem);line-height:1.4}
+h3 .en{display:block;font-weight:500;color:var(--muted);font-size:.87rem;margin-top:5px;letter-spacing:.015em}
+article p{max-width:76ch;line-height:1.95}
+.sources{font-size:.85rem;color:var(--muted);margin-bottom:0}
+.extra{padding:12px 16px;background:#e9f0eb;border-left:3px solid #6d9185;border-radius:0 6px 6px 0}
+.concept-list{display:grid;gap:12px;margin:16px 0}
+.concept-card{padding:14px 16px;background:#f4f7f5;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px}
+.concept-card h4{margin:0 0 6px;font-size:1rem;color:var(--ink);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.concept-card h4 small{font-weight:500;color:var(--muted);font-size:.82rem}
+.concept-card p{margin:0;font-size:.94rem;line-height:1.85;max-width:none}
+.concept-card p+p{margin-top:6px}
+.concept-card .ref-link{display:inline-block;margin-top:6px;font-size:.8rem;color:var(--muted)}
+.formula{display:inline-block;font-family:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;font-size:.86em;background:#fff;border:1px solid #cdd9d3;color:var(--ink);padding:1px 6px;border-radius:4px}
+
+summary{cursor:pointer;color:var(--accent);font-size:.92rem;font-weight:650;padding:6px 0}
+details>ol{margin:4px 0 12px;padding-left:1.5em}
+li{padding:5px 0}
+li small{display:block;color:var(--muted)}
+li small a{color:inherit}
+
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px;vertical-align:top}
+th{background:#e8eee8}
+
+.servo-map{
+  background:#153f42;
+  color:#f8fbf8;
+  padding:clamp(18px,3vw,32px);
+  margin:20px 0 0;
+  border-radius:10px;
+}
+.servo-map h3{font-size:1.3rem}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:20px 0 14px}
+.flow.flow-4{grid-template-columns:repeat(4,1fr)}
+.flow.flow-5{grid-template-columns:repeat(5,1fr);gap:20px}
+.flow div{position:relative;border-top:2px solid #83bfac;padding:10px 6px 6px 0}
+.flow div:not(:last-child)::after{
+  content:'→';
+  position:absolute;
+  right:-18px;
+  top:8px;
+  color:#a9d2c2;
+  font-weight:700;
+}
+.flow b,.flow small{display:block}
+.flow small{font-size:.82rem;color:#d5e6dd;margin-top:2px}
+.servo-map p{
+  margin:10px 0 0;
+  padding-top:12px;
+  border-top:1px dashed rgba(169,210,194,.45);
+  color:#e3eee7;
+  font-size:.92rem;
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.servo-map p::before{
+  content:'↩ 闭环反馈';
+  display:inline-block;
+  font-size:.75rem;
+  font-weight:650;
+  color:#153f42;
+  background:#a9d2c2;
+  padding:1px 7px;
+  border-radius:99px;
+  flex-shrink:0;
+}
+
+.toc{margin:16px 0}
+.toc[open]{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.toc ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;padding:0;list-style:none}
+.toc a{text-decoration:none}
+.toc strong{display:block;margin-top:12px}
+.toc a:hover{text-decoration:underline}
+
+#empty-state{
+  margin:36px 0;
+  padding:32px 24px;
+  text-align:center;
+  background:#f3f6f4;
+  border:1px dashed #b4c5be;
+  border-radius:10px;
+  color:var(--muted);
+}
+#empty-state p{margin:0 0 14px;font-size:.98rem}
+#empty-state button{
+  border:0;
+  background:var(--accent);
+  color:#fff;
+  font:inherit;
+  font-size:.88rem;
+  font-weight:600;
+  padding:8px 16px;
+  border-radius:6px;
+  cursor:pointer;
+}
+#empty-state button:hover{background:#06534b}
+
+#back-to-top{
+  position:fixed;
+  right:24px;
+  bottom:24px;
+  z-index:40;
+  border:1px solid #b8c8c2;
+  background:rgba(251,251,247,.94);
+  backdrop-filter:blur(6px);
+  color:var(--ink);
+  font:inherit;
+  font-size:.84rem;
+  font-weight:600;
+  padding:8px 13px;
+  border-radius:999px;
+  box-shadow:0 4px 14px rgba(22,46,54,.12);
+  cursor:pointer;
+  opacity:0;
+  transform:translateY(8px);
+  pointer-events:none;
+  transition:opacity .2s,transform .2s,background .15s;
+}
+#back-to-top.show{opacity:1;transform:translateY(0);pointer-events:auto}
+#back-to-top:hover{background:var(--accent-soft);color:#07574f}
+
+footer{font-size:.8rem;color:var(--muted);max-width:78ch}
+[hidden]{display:none!important}
+
+@media(max-width:760px){
+  .shell{display:block}
+  aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:18px 0}
+  aside h1{margin:12px 0}
+  aside nav{display:flex;overflow-x:auto;margin-top:9px;scrollbar-width:none;-ms-overflow-style:none}
+  aside nav::-webkit-scrollbar{display:none}
+  aside nav a{white-space:nowrap}
+  .search-hint{display:none}
+  main{padding-top:10px}
+  .toc ul{display:block}
+  .flow{grid-template-columns:1fr;gap:20px}
+  .flow div:not(:last-child)::after{
+    content:'↓';
+    right:auto;
+    left:50%;
+    top:auto;
+    bottom:-18px;
+    transform:translateX(-50%);
+  }
+  #back-to-top{right:14px;bottom:14px}
+}
+
+  </style>
+  <style>
+    .meta-bar{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:.86rem;color:var(--muted)}
+    .meta-bar span{background:#eef3f0;padding:3px 10px;border-radius:999px;color:var(--ink)}
+    .servo-map h3 small{display:block;margin-top:4px;color:#d5e6dd;font-size:.83rem;font-weight:500}
+    @media (max-width:820px){
+      .flow.flow-5{grid-template-columns:1fr}
+      .flow.flow-5 div:not(:last-child)::after{content:"↓";top:auto;bottom:-18px;right:auto;left:3px}
+    }
+  </style>
+</head>
+<body>
+<div class="shell" id="top">
+  <aside>
+    <h1>阶段一周报</h1>
+    <p style="font-size:.84rem;color:var(--muted);margin:0 0 12px">SO-ARM101 原理梳理</p>
+    <nav aria-label="周报目录">
+      <a href="#report-overview">原理梳理</a>
+      <a href="#report-nxp">NXP 芯片应用方案</a>
+      <a href="#report-risks">注意事项</a>
+      <a href="#report-references">参考资料</a>
+    </nav>
+  </aside>
+
+  <main>
+    <section>
+      <h2>项目周报：SO-ARM101 原理梳理</h2>
+      <div class="meta-bar">
+        <span>日期：<time datetime="2026-12-14">2026.12.14</time></span>
+      </div>
+
+      <div class="servo-map">
+        <h3 id="closed-loop-data-flow">数据流闭环 <small lang="en">Closed-Loop Data Flow</small></h3>
+        <div class="flow flow-5">
+          <div><b>1. 输入信息</b><small lang="en">Inputs</small><small>相机画面（视觉）<br>实测角度与夹爪开度（关节状态）</small></div>
+          <div><b>2. ACT 输出</b><small lang="en">ACT Output</small><small>预测未来几步的关节目标与夹爪开度</small></div>
+          <div><b>3. 上位机下发</b><small lang="en">Host Commands</small><small>把这一步的目标角度发给舵机</small></div>
+          <div><b>4. 舵机本地纠偏</b><small lang="en">Local Servo Control</small><small>读编码器，比较实际位置与当前参考位置，调整电机输出</small></div>
+          <div><b>5. 电机执行</b><small lang="en">Motor Execution</small><small>电机经减速齿轮带动关节，编码器测出新位置</small></div>
+        </div>
+        <p><b>用新画面和角度更新动作。</b> 上位机发出读取请求，舵机回复当前位置。上位机把读回的关节状态和新画面一起交给 ACT。</p>
+      </div>
+      <p>ACT（Action Chunking with Transformers）的两类输入是图像和数值形式的关节状态。</p>
+      <p>ACT 计算结果由上位机传递给舵机。</p>
+      <p><b>舵机自纠偏：</b> 比较编码器读数和当前参考位置，然后调节电机输出。测量和纠偏都在舵机内部完成，本地闭环。以 Robonine 的 STS32XX 扩展固件为例，第 4 步里有下面三个环节。</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">控制环节</th><th scope="col">它负责什么</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">S 曲线规划<br><small lang="en">S-Curve Planning</small></th><td>把「转到 30°」展开成每个时刻的参考位置与速度，让加速和刹车逐渐变化。</td></tr>
+            <tr><th scope="row">PID 纠偏<br><small lang="en">PID Feedback</small></th><td>如果此刻参考角度是 28°，实测是 27°，PID 会结合这 1° 的位置误差、速度误差和累积偏差调整电机输出。</td></tr>
+            <tr><th scope="row">速度前馈<br><small lang="en">Velocity Feedforward</small></th><td>按计划速度和方向预先补一部分电机输出，减少等到产生偏差再纠正时的滞后。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <article id="report-overview">
+        <h3>原理梳理 <small class="en" lang="en">How It Works</small></h3>
+        <div class="concept-list">
+          <div class="concept-card">
+            <h4>1. 机械结构 <small class="en" lang="en">Mechanical Structure</small></h4>
+            <ul>
+              <li><b>主臂（Leader）</b>。人握住手柄，带着主臂做出想要的动作。</li>
+              <li><b>从臂（Follower）</b>。从臂跟随主臂动作，用夹爪抓放物体。</li>
+              <li><b>电机（Motor）</b>。从臂的舵机用内部电机带动关节转动，也带动夹爪开合。</li>
+            </ul>
+          </div>
+          <div class="concept-card">
+            <h4>2. 运动控制 <small class="en" lang="en">Motion Control</small></h4>
+            <p><b>12 位磁编码器（12-bit magnetic encoder）</b>是舵机内部的角度传感器。轴带着磁铁转动，传感芯片根据磁场方向测角度。一圈对应 4,096 个计数，每格约 0.088°。上位机通过 USB 转接板查询舵机位置，收到计数后按校准的零点和方向换算成关节角。</p>
+            <p><b>STS32XX 扩展固件（Custom Firmware）</b>是 Robonine 为兼容的 STS3215 舵机写的程序，运行在舵机内部，用来控制关节怎么动。</p>
+            <p><b>S 曲线规划（S-Curve Planning）</b>安排每个时刻的位置和速度，让起步和刹车更平稳。</p>
+            <p><b>PID（Proportional–Integral–Derivative）</b>根据实测位置和速度与计划值的偏差调整电机输出。</p>
+            <p><b>速度前馈（Velocity Feedforward）</b>根据计划速度和方向，提前给电机一部分所需的输出。</p>
+            <p><b>重力补偿（Gravity Compensation）</b>由上位机计算需要补多少力，舵机按这个值增加输出，托住手臂和物体。</p>
+            <p>比较控制效果时分开看重复性、绝对精度、跟踪误差和终点误差。做对比实验时记录负载、接近方向和测量方法。</p>
+          </div>
+          <div class="concept-card">
+            <h4>3. 模仿学习 <small class="en" lang="en">Imitation Learning</small></h4>
+            <p>模仿学习（Imitation Learning）是让模型从人的操作示范中学习。示教时同步记录相机画面、关节状态和人控制的动作。<b>ACT（Action Chunking with Transformers）</b>是其中一种方法。它从当前画面和关节状态预测接下来几步动作，例如先靠近积木，再闭合夹爪，最后抬起。训练与数据处理可使用 LeRobot。</p>
+          </div>
+        </div>
+        <p class="sources"><a href="https://robonine.com/docs/sts32xx/concepts/motion-control/">运动控制详解</a> · <a href="#report-references">参考资料</a></p>
+      </article>
+
+      <article id="report-nxp">
+        <h3>NXP 芯片应用方案 <small class="en" lang="en">NXP Chip Integration Plan</small></h3>
+
+        <h4>现有条件</h4>
+        <p>SO-101 已有 USB 舵机转接板和串口协议，并且有公开的 SO-101 ACT 训练权重参数。</p>
+        <p>i.MX 95 PRO 的 A55 可运行 Linux，板上有 USB 数据口和 NPU。整套抓放流程在 i.MX 95 PRO 上的表现还有待验证。</p>
+
+        <h4>计划 i.MX 95 实现方案</h4>
+        <p>使用pc端验证方块抓放，记下相机视角、模型配置和抓取成功率。再让 i.MX 95 PRO 替换电脑，继续用同一台从臂、相机和模型进行测试。</p>
+
+        <h4>优化和扩展</h4>
+        <ul>
+          <li><b>动作计算速度：</b>用 NXP eIQ 检查 ACT 哪些部分能转换并交给 NPU。先试加速图像处理部分，再与 A55 版本比较总延迟和抓取成功率。</li>
+          <li><b>指令间隔稳定性：</b>在软件里把相机采集、ACT 计算和定时发指令分开运行。评估 M7 定时输出和对应的串口接线。</li>
+          <li><b>抓取行为鲁棒性：</b>针对容易失败的摆位补录示范，微调 ACT，用新场景复测。</li>
+          <li><b>扩展到更多设备</b>：评估 MCX 或 i.MX RT 电机控制，以及 CAN FD 或 TSN 的通信方案。以更换不同的驱动和设备。</li>
+        </ul>
+        <p class="sources"><a href="https://www.nxp.com/products/i.MX95">NXP i.MX 95 官方资料</a></p>
+      </article>
+
+      <article id="report-risks">
+        <h3>注意事项 <small class="en" lang="en">Precautions</small></h3>
+        <ol>
+          <li><b>电源。</b> Robo9 黑白版 SO-ARM101 套件的主臂用 <b>5 V DC</b>，从臂用 <b>12 V DC</b>。两只电源分别接对应舵机转接板的圆形 DC 电源口。其他套件按铭牌确认电压。</li>
+          <li><b>扩展坞。</b> 选带独立电源适配器的 <b>USB 3.x 集线器（Powered USB Hub）</b>，主机连接线为 USB-C，外设端有 USB-A 数据口。<br>
+            <b>数据线</b>　i.MX 95 PRO 的 USB 3.0 Type-C 数据口 → 集线器 → USB 摄像头、舵机转接板。转接板用 USB-A 转 USB-C 数据线接入。板上的 J22 是调试串口。<br>
+            <b>供电线</b>　插座 → 集线器自带的电源适配器 → 集线器电源口。舵机仍由主臂 5 V、从臂 12 V 电源分别供电。</li>
+        </ol>
+      </article>
+
+      <article id="report-references">
+        <h3>参考资料 <small class="en" lang="en">References</small></h3>
+        <h4>机械臂装配、舵机与控制</h4>
+        <ul>
+          <li><a href="https://robonine.com/docs/">Robonine Lab 官方文档</a> · <a href="https://robonine.com/docs/so-arm101/">SO-ARM101 装配与校准</a> · <a href="https://robonine.com/shop/so-arm101-black-white-robotic-arm-kit/">Robo9 黑白版套件电源规格</a> · <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM 开源硬件仓库</a></li>
+          <li><a href="https://docs.waveshare.com/Bus_Servo_Adapter_A/FAQ">微雪 Bus Servo Adapter (A)</a> · <a href="https://docs.waveshare.com/Servo_Communication_Protocol">总线位置读取与回复</a> · <a href="https://look.ams-osram.com/m/d6b55afbdfe4b3d0/original/AS5048_UG000223_1-00.pdf#page=4">磁角度传感原理示例</a> · <a href="https://www.feetechrc.com/Data/feetechrc/upload/file/20200611/6372749961523760249976542.pdf">飞特 STS3215 规格书</a></li>
+          <li><a href="https://robonine.com/docs/sts32xx/start/requirements/">STS32XX 硬件与固件兼容性</a> · <a href="https://robonine.com/docs/sts32xx/concepts/motion-control/">运动控制原理</a> · <a href="https://robonine.com/docs/sts32xx/reference/protocol/">扩展协议 v9.0</a> · <a href="https://robonine.com/docs/sts32xx/concepts/measurements/">运动测量与评估</a></li>
+        </ul>
+        <h4>LeRobot 与模仿学习</h4>
+        <ul>
+          <li><a href="https://robonine.com/docs/reference/tools/policies/">Robonine Lab Policies：示范录制与导出</a> · <a href="https://huggingface.co/docs/lerobot/en/index">LeRobot 官方文档</a> · <a href="https://github.com/huggingface/lerobot">LeRobot 源码</a></li>
+          <li><a href="https://huggingface.co/docs/lerobot/en/so101">LeRobot 的 SO-101 指南</a> · <a href="https://huggingface.co/docs/lerobot/en/act">ACT 模型与训练文档</a> · <a href="https://huggingface.co/shraavb/act_pick_place_cube">公开 SO-101 方块抓放 ACT 权重</a></li>
+        </ul>
+        <h4>NXP 芯片和端侧部署</h4>
+        <ul>
+          <li><a href="https://www.nxp.com/products/i.MX95">i.MX 95 处理器规格</a> · <a href="https://www.nxp.com/design/design-center/development-boards-and-designs/FRDM-IMX95-PRO">FRDM i.MX 95 PRO 开发板</a> · <a href="https://www.nxp.com/document/guide/getting-started-with-the-frdm-i-mx-95-pro-development-board:GS-FRDM-IMX95-PRO">开发板入门与 NPU 部署</a> · <a href="https://www.nxp.com/docs/en/user-guide/UG10166.pdf">NXP 机器学习用户指南</a></li>
+          <li><a href="https://www.bosch-semiconductors.com/products/ip-modules/can-protocols/can-fd/">Bosch CAN FD</a> · <a href="https://www.ieee802.org/1/pages/tsn.html">IEEE TSN</a> · <a href="https://usb.org/labs">USB-IF 外接电源集线器分类</a></li>
+        </ul>
+        <h4>论文</h4>
+        <ol>
+          <li><a lang="en" href="https://arxiv.org/abs/2304.13705">Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware</a> · ACT 原论文，动作块与模仿学习。</li>
+          <li><a lang="en" href="https://arxiv.org/abs/2506.01844v1">SmolVLA: A Vision-Language-Action Model for Affordable and Efficient Robotics</a> · 视觉、语言、动作模型与 SO-101 抓放。</li>
+          <li><a lang="en" href="https://arxiv.org/abs/2606.08881v2">Benchmarking Vision-Language-Action Models on SO-101: Failure and Recovery Analysis</a> · SO-101 真机失败与恢复。</li>
+          <li><a lang="en" href="https://arxiv.org/abs/2607.24481v1">ArmnetBench v0.1: Parallel Real-World Evaluation of Manipulation Policies on a Low-Cost Arm Farm</a> · 多工位真机评测。</li>
+          <li><a lang="en" href="https://arxiv.org/abs/2610.36420v1">SO-101 Bench: Accessible Spatial Manipulation</a> · 对照 Isaac Lab 仿真与真机。</li>
+          <li><a lang="en" href="https://arxiv.org/abs/2105.04830v2">Jerk-limited Real-time Trajectory Generation with Arbitrary Target States</a> · Ruckig 轨迹规划与加加速度限制。</li>
+        </ol>
+      </article>
+    </section>
+      </main>
+</div>
+<button type="button" id="back-to-top" aria-label="返回顶部">↑ 顶部</button>
+<script>
+(() => {
+  const articles = [...document.querySelectorAll('main article')];
+  const backBtn = document.querySelector('#back-to-top');
+  function markVisible() {
+    const visible = articles.filter(a => a.getBoundingClientRect().top <= 130);
+    const active = visible.at(-1) || articles[0];
+    document.querySelectorAll('aside nav a').forEach(a => {
+      if (a.hash === '#' + active?.id) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+    backBtn.classList.toggle('show', window.scrollY > 360);
+  }
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(() => { markVisible(); ticking = false; });
+    }
+  }, { passive: true });
+  window.addEventListener('load', markVisible);
+  backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  markVisible();
+})();
+</script>
+</body>
+</html>
